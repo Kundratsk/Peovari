@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="Peovari.Api/Peovari.Api.csproj" />
+  <Project Path="Peovari.ApplicationServices/Peovari.ApplicationServices.csproj" />
+  <Project Path="Peovari.Core/Peovari.Core.csproj" />
+  <Project Path="Peovari.Data/Peovari.Data.csproj" />
+</Solution>
