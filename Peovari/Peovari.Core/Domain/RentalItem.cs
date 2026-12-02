@@ -12,6 +12,7 @@ namespace Peovari.Core.Domain
         public decimal PricePerDay { get; set; }
         public int Quantity { get; set; }
         public bool IsActive { get; set; } = true;
+        public ICollection<Booking> Bookings { get; set; } = new List<Booking>();
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
         public DateTime? UpdatedAt { get; set; }
     }
