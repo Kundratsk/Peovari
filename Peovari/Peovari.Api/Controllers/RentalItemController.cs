@@ -21,6 +21,11 @@ namespace Peovari.Api.Controllers
         {
             var items = await _rentalItemService.GetAllAsync();
 
+            if (!User.IsInRole("Admin"))
+            {
+                items = items.Where(x => x.IsActive);
+            }
+
             return Ok(items);
         }
 
@@ -30,6 +35,9 @@ namespace Peovari.Api.Controllers
             var item = await _rentalItemService.GetByIdAsync(id);
 
             if (item == null)
+                return NotFound();
+
+            if (!item.IsActive && !User.IsInRole("Admin"))
                 return NotFound();
 
             return Ok(item);
