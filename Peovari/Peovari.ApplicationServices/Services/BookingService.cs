@@ -42,8 +42,21 @@ namespace Peovari.ApplicationServices.Services
         // Create booking
         public async Task<BookingDto> CreateAsync(CreateBookingDto dto)
         {
+            var today = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+                    DateTime.UtcNow, "Europe/Tallinn"));
+
+            if (dto.RentalItemId == Guid.Empty)
+                throw new ArgumentException("Rental item ID is required.");
+
+            if (dto.StartDate < today)
+                throw new ArgumentException("Start date cannot be in the past.");
+
             if (dto.EndDate < dto.StartDate)
                 throw new ArgumentException("Invalid rental period.");
+
+            if (dto.EndDate.DayNumber - dto.StartDate.DayNumber + 1 > 30)
+                throw new ArgumentException("Rental period cannot exceed 30 days.");
 
             if (dto.Quantity <= 0)
                 throw new ArgumentException("Invalid quantity.");
@@ -140,7 +153,23 @@ namespace Peovari.ApplicationServices.Services
             DateOnly endDate,
             int quantity)
         {
-            if (endDate < startDate || quantity <= 0)
+            var today = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+                    DateTime.UtcNow, "Europe/Tallinn"));
+
+            if (rentalItemId == Guid.Empty)
+                return false;
+
+            if (startDate < today)
+                return false;
+
+            if (endDate < startDate)
+                return false;
+
+            if (endDate.DayNumber - startDate.DayNumber + 1 > 30)
+                return false;
+
+            if (quantity <= 0)
                 return false;
 
             var rentalItem = await _context.RentalItems

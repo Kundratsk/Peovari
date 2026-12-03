@@ -60,3 +60,11 @@ Content-Type: application/json
 ### Get all bookings
 GET {{Peovari.Api_HostAddress}}/api/Booking
 Accept: application/json
+
+### Confirm booking
+PATCH {{Peovari.Api_HostAddress}}/api/Booking/{{BookingId}}/status?status=Confirmed
+Accept: application/json
+
+    ### Cancel booking
+PATCH {{Peovari.Api_HostAddress}}/api/Booking/{{BookingId}}/status?status=Cancelled
+Accept: application/json
