@@ -2,8 +2,7 @@
 
 @RentalItemId = 0fc16ef3-34ed-4904-9073-357826353fce
 @BookingId = 0272f64f-b2f0-4ce0-876a-6531ca50d560
-@CsrfToken = CfDJ8FchHxpvb6BKhJ_g2fwK6-YbUUlrJ2B9ujKF_m-7HpXC-CSZD6WwM2eOk3hZX4xxWrYgVVjrxT8gDeg-BSLkgcmP4HXeQN2XT1pgNV_weRszbN7kvbtdgo36h9AljUbBKoEMDnx3e-GsYf3rvRCdP1w
-
+@CsrfToken = 
 ### Get all rental items
 GET {{Peovari.Api_HostAddress}}/api/RentalItem
 Accept: application/json
@@ -184,7 +183,7 @@ X-CSRF-TOKEN: {{CsrfToken}}
 
 {
     "email": "kundratsk@gmail.com",
-    "password": "LumeLauataja2003!"
+    "password": ""
 }
 
 ### Check logged in admin
