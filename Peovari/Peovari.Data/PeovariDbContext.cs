@@ -14,6 +14,7 @@ namespace Peovari.Data
 
         public DbSet<RentalItem> RentalItems { get; set; }
         public DbSet<Booking> Bookings { get; set; }
+        public DbSet<RentalItemImage> RentalItemImages { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -80,6 +81,30 @@ namespace Peovari.Data
                     x.StartDate,
                     x.EndDate
                 });
+
+            });
+            modelBuilder.Entity<RentalItemImage>(entity =>
+            {
+                entity.HasKey(x => x.Id);
+
+                entity.Property(x => x.FileName)
+                    .HasMaxLength(255)
+                    .IsRequired();
+
+                entity.Property(x => x.ImageUrl)
+                    .HasMaxLength(500)
+                    .IsRequired();
+
+                entity.HasOne(x => x.RentalItem)
+                    .WithMany(x => x.Images)
+                    .HasForeignKey(x => x.RentalItemId)
+                    .OnDelete(DeleteBehavior.Cascade);
+
+                entity.HasIndex(x => x.RentalItemId);
+
+                entity.HasIndex(x => x.RentalItemId)
+                    .IsUnique()
+                    .HasFilter("[IsPrimary] = 1");
             });
         }
     }

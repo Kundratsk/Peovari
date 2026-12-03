@@ -45,3 +45,6 @@ certificates
 
 /certificates/
 *.pem
+
+# Uploaded rental item images
+**/wwwroot/uploads/rental-items/

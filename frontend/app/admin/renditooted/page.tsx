@@ -1,7 +1,9 @@
 "use client";
 
+import RentalItemThumbnail from "@/components/RentalItemThumbnail";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import RentalItemImageManager from "@/components/RentalItemImageManager";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getCurrentAdmin } from "@/lib/auth";
@@ -56,6 +58,7 @@ export default function RentalItemsPage() {
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<RentalItemInput>({ ...emptyForm });
+  const [imageManagerId, setImageManagerId] = useState<string | null>(null);
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -543,7 +546,16 @@ export default function RentalItemsPage() {
             </form>
           </section>
         )}
-
+        {items
+          .filter((item) => item.id === imageManagerId)
+          .map((item) => (
+            <div key={item.id} className="mb-10">
+              <RentalItemImageManager
+                rentalItemId={item.id}
+                rentalItemName={item.name}
+              />
+            </div>
+          ))}
         {/* Rental item list */}
         {items.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface p-10 text-center text-muted">
@@ -558,9 +570,11 @@ export default function RentalItemsPage() {
               className="flex flex-col rounded-2xl border border-border bg-surface p-6 shadow-sm"
             >
               {/* Product image */}
-              <div className="mb-5 flex aspect-video items-center justify-center rounded-xl bg-secondary">
-                <span className="text-muted">Renditoote pilt</span>
-              </div>
+              <RentalItemThumbnail
+                rentalItemId={item.id}
+                rentalItemName={item.name}
+                refreshKey={imageManagerId === item.id}
+              />
 
               {/* Name and status */}
               <div className="flex items-start justify-between gap-3">
@@ -644,6 +658,20 @@ export default function RentalItemsPage() {
                     : item.isActive
                       ? "Deaktiveeri"
                       : "Aktiveeri"}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || showForm}
+                  onClick={() =>
+                    setImageManagerId(
+                      imageManagerId === item.id ? null : item.id,
+                    )
+                  }
+                  className="w-full rounded-xl border border-primary px-5 py-3 font-medium text-primary transition hover:bg-secondary disabled:opacity-50"
+                >
+                  {imageManagerId === item.id
+                    ? "Sulge pildihaldus"
+                    : "Halda pilte"}
                 </button>
               </div>
             </article>

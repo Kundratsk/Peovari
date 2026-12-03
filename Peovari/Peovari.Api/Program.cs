@@ -8,6 +8,7 @@ using Peovari.Data.Seed;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
 using Peovari.Core.Settings;
+using Microsoft.Extensions.FileProviders;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -28,6 +29,8 @@ builder.Services.AddDbContext<PeovariDbContext>(options =>
 // Register application services
 builder.Services.AddScoped<IRentalItemService, RentalItemService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<
+    IRentalItemImageService, RentalItemImageService>();
 
 // Configure Identity
 builder.Services.AddIdentity<IdentityUser, IdentityRole>(options =>
@@ -121,6 +124,20 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+// Configure rental item image storage
+var uploadPath = Path.Combine(
+    app.Environment.ContentRootPath,
+    "wwwroot",
+    "uploads",
+    "rental-items");
+
+Directory.CreateDirectory(uploadPath);
+
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadPath),
+    RequestPath = "/uploads/rental-items"
+});
 
 app.UseRouting();
 app.UseCors("Frontend");

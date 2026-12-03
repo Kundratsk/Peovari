@@ -9,3 +9,11 @@ export interface RentalItem {
   createdAt: string;
   updatedAt: string | null;
 }
+export interface RentalItemImage {
+  id: string;
+  rentalItemId: string;
+  fileName: string;
+  imageUrl: string;
+  isPrimary: boolean;
+  createdAt: string;
+}

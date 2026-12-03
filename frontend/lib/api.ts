@@ -5,6 +5,7 @@ import type {
   AvailabilityResponse,
 } from "@/types/booking";
 import type { AvailabilityDay } from "@/types/booking";
+import type { RentalItemImage } from "@/types/rentalItem";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -115,6 +116,23 @@ export async function getCalendarAvailability(
 
   if (!response.ok) {
     throw new Error("Kalendri saadavuse laadimine ebaõnnestus.");
+  }
+
+  return response.json();
+}
+// Get public rental item images
+export async function getPublicRentalItemImages(
+  rentalItemId: string,
+): Promise<RentalItemImage[]> {
+  const response = await fetch(
+    `${API_URL}/api/RentalItem/${rentalItemId}/images`,
+    {
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error("Renditoote piltide laadimine ebaõnnestus.");
   }
 
   return response.json();

@@ -1,6 +1,7 @@
 import { getCsrfToken } from "@/lib/api";
 import type { Booking, BookingStatus } from "@/types/booking";
 import type { RentalItem } from "@/types/rentalItem";
+import type { RentalItemImage } from "@/types/rentalItem";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -172,6 +173,107 @@ export async function deleteRentalItem(id: string): Promise<void> {
         response,
         "Renditoote deaktiveerimine ebaõnnestus.",
       ),
+    );
+  }
+}
+// Get rental item images
+export async function getRentalItemImages(
+  rentalItemId: string,
+): Promise<RentalItemImage[]> {
+  const response = await fetch(
+    `${API_URL}/api/RentalItem/${rentalItemId}/images`,
+    {
+      credentials: "include",
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await getErrorMessage(response, "Piltide laadimine ebaõnnestus."),
+    );
+  }
+
+  return response.json();
+}
+
+// Upload rental item image
+export async function uploadRentalItemImage(
+  rentalItemId: string,
+  file: File,
+): Promise<RentalItemImage> {
+  const csrfToken = await getCsrfToken();
+
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const response = await fetch(
+    `${API_URL}/api/RentalItem/${rentalItemId}/images`,
+    {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+      body: formData,
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await getErrorMessage(response, "Pildi üleslaadimine ebaõnnestus."),
+    );
+  }
+
+  return response.json();
+}
+
+// Set primary rental item image
+export async function setPrimaryRentalItemImage(
+  rentalItemId: string,
+  imageId: string,
+): Promise<void> {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${API_URL}/api/RentalItem/${rentalItemId}/images/${imageId}/primary`,
+    {
+      method: "PUT",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await getErrorMessage(response, "Põhipildi määramine ebaõnnestus."),
+    );
+  }
+}
+
+// Delete rental item image
+export async function deleteRentalItemImage(
+  rentalItemId: string,
+  imageId: string,
+): Promise<void> {
+  const csrfToken = await getCsrfToken();
+
+  const response = await fetch(
+    `${API_URL}/api/RentalItem/${rentalItemId}/images/${imageId}`,
+    {
+      method: "DELETE",
+      credentials: "include",
+      headers: {
+        "X-CSRF-TOKEN": csrfToken,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      await getErrorMessage(response, "Pildi kustutamine ebaõnnestus."),
     );
   }
 }
