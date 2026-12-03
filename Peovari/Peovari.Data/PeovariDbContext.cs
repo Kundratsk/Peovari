@@ -34,6 +34,9 @@ namespace Peovari.Data
 
                 entity.Property(x => x.PricePerDay)
                     .HasPrecision(18, 2);
+
+                entity.Property(x => x.AdditionalDayPrice)
+                    .HasPrecision(18, 2);
             });
 
             // Booking configuration

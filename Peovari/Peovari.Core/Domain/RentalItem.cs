@@ -10,6 +10,7 @@ namespace Peovari.Core.Domain
         public string Name { get; set; } = string.Empty;
         public string Description { get; set; } = string.Empty;
         public decimal PricePerDay { get; set; }
+        public decimal AdditionalDayPrice { get; set; }
         public int Quantity { get; set; }
         public bool IsActive { get; set; } = true;
         public ICollection<Booking> Bookings { get; set; } = new List<Booking>();

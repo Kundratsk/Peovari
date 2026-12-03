@@ -44,7 +44,13 @@ export default function BookingForm() {
       ? Math.round((Date.parse(endDate) - Date.parse(startDate)) / 86400000) + 1
       : 0;
 
-  const totalPrice = rentalDays * (selectedItem?.pricePerDay ?? 0);
+  const additionalDays = Math.max(0, rentalDays - 1);
+  const firstDayPrice = selectedItem?.pricePerDay ?? 0;
+  const additionalDayPrice = selectedItem?.additionalDayPrice ?? 0;
+  const additionalDaysTotal = additionalDays * additionalDayPrice;
+
+  const totalPrice =
+    selectedItem && rentalDays > 0 ? firstDayPrice + additionalDaysTotal : 0;
 
   const validPeriod =
     today !== "" && startDate >= today && rentalDays >= 1 && rentalDays <= 30;
@@ -254,7 +260,8 @@ export default function BookingForm() {
             >
               {items.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name} – {item.pricePerDay.toFixed(2)} €/päev
+                  {item.name} – {item.pricePerDay.toFixed(2)} € esimene päev, +
+                  {item.additionalDayPrice.toFixed(2)} € lisapäev
                 </option>
               ))}
             </select>
@@ -309,7 +316,7 @@ export default function BookingForm() {
 
             {confirmedAvailability && (
               <p className="font-medium text-green-700">
-                ✓ Telk on valitud perioodil saadaval.
+                ✓ Renditoode on valitud perioodil saadaval.
               </p>
             )}
 
@@ -317,7 +324,7 @@ export default function BookingForm() {
               checkedSelection === selectionKey &&
               !checking && (
                 <p className="font-medium text-red-600">
-                  Telk ei ole valitud perioodil saadaval.
+                  Renditoode ei ole valitud perioodil saadaval.
                 </p>
               )}
 
@@ -442,15 +449,27 @@ export default function BookingForm() {
                 <span>{selectedItem.name}</span>
               </div>
 
-              <div className="flex justify-between">
-                <span>Päevahind</span>
-                <span>{selectedItem.pricePerDay.toFixed(2)} €</span>
-              </div>
-
-              <div className="flex justify-between">
+              <div className="flex justify-between gap-4">
                 <span>Rendipäevi</span>
                 <span>{rentalDays}</span>
               </div>
+
+              <div className="flex justify-between gap-4">
+                <span>Esimene päev</span>
+                <span>{firstDayPrice.toFixed(2)} €</span>
+              </div>
+
+              {additionalDays > 0 && (
+                <div className="flex justify-between gap-4">
+                  <span>
+                    {additionalDays}{" "}
+                    {additionalDays === 1 ? "lisapäev" : "lisapäeva"}
+                    {" × "}
+                    {additionalDayPrice.toFixed(2)} €
+                  </span>
+                  <span>{additionalDaysTotal.toFixed(2)} €</span>
+                </div>
+              )}
 
               <div className="flex justify-between border-t border-primary/20 pt-4 text-2xl font-bold text-primary">
                 <span>Koguhind</span>

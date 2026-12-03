@@ -7,6 +7,7 @@ using Peovari.Data;
 using Peovari.Data.Seed;
 using Microsoft.AspNetCore.RateLimiting;
 using System.Threading.RateLimiting;
+using Peovari.Core.Settings;
 
 
 var builder = WebApplication.CreateBuilder(args);
@@ -79,6 +80,13 @@ builder.Services.AddCors(options =>
             .AllowCredentials();
     });
 });
+
+// Email configuration
+builder.Services.Configure<EmailSettings>(
+    builder.Configuration.GetSection("EmailSettings"));
+
+// Email service
+builder.Services.AddScoped<IEmailService, EmailService>();
 
 var app = builder.Build();
 

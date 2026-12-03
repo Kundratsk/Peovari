@@ -16,6 +16,8 @@ namespace Peovari.Core.Dto
 
         [Range(typeof(decimal), "0.01", "999999.99")]
         public decimal PricePerDay { get; set; }
+        [Range(typeof(decimal), "0", "999999.99")]
+        public decimal AdditionalDayPrice { get; set; }
 
         [Range(0, int.MaxValue)]
         public int Quantity { get; set; }

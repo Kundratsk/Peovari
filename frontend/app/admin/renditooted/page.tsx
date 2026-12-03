@@ -17,6 +17,7 @@ const emptyForm: RentalItemInput = {
   name: "",
   description: "",
   pricePerDay: 0,
+  additionalDayPrice: 0,
   quantity: 1,
   isActive: true,
 };
@@ -101,6 +102,7 @@ export default function RentalItemsPage() {
       name: item.name,
       description: item.description,
       pricePerDay: item.pricePerDay,
+      additionalDayPrice: item.additionalDayPrice,
       quantity: item.quantity,
       isActive: item.isActive,
     });
@@ -134,11 +136,24 @@ export default function RentalItemsPage() {
       form.pricePerDay < 0.01 ||
       form.pricePerDay > 999999.99
     ) {
-      setError("Sisesta korrektne rendihind.");
+      setError("Sisesta korrektne esimese päeva hind.");
       return;
     }
 
-    if (!Number.isInteger(form.quantity) || form.quantity < 0) {
+    if (
+      !Number.isFinite(form.additionalDayPrice) ||
+      form.additionalDayPrice < 0 ||
+      form.additionalDayPrice > 999999.99
+    ) {
+      setError("Sisesta korrektne lisapäeva hind.");
+      return;
+    }
+
+    if (
+      !Number.isInteger(form.quantity) ||
+      form.quantity < 0 ||
+      form.quantity > 2147483647
+    ) {
       setError("Sisesta korrektne kogus.");
       return;
     }
@@ -303,13 +318,14 @@ export default function RentalItemsPage() {
                   />
                 </div>
 
-                <div className="grid gap-6 sm:grid-cols-2">
+                {/* Pricing */}
+                <div className="grid gap-6 sm:grid-cols-3">
                   <div>
                     <label
                       htmlFor="pricePerDay"
                       className="mb-2 block font-medium"
                     >
-                      Päevahind (€)
+                      Esimese päeva hind (€)
                     </label>
 
                     <input
@@ -323,6 +339,32 @@ export default function RentalItemsPage() {
                         setForm({
                           ...form,
                           pricePerDay: Number(e.target.value),
+                        })
+                      }
+                      required
+                      className={inputStyle}
+                    />
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="additionalDayPrice"
+                      className="mb-2 block font-medium"
+                    >
+                      Iga lisapäeva hind (€)
+                    </label>
+
+                    <input
+                      id="additionalDayPrice"
+                      type="number"
+                      min={0}
+                      max={999999.99}
+                      step={0.01}
+                      value={form.additionalDayPrice}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          additionalDayPrice: Number(e.target.value),
                         })
                       }
                       required
@@ -361,6 +403,30 @@ export default function RentalItemsPage() {
                         Koguse muutmine lisatakse hiljem.
                       </p>
                     )}
+                  </div>
+                </div>
+
+                {/* Pricing preview */}
+                <div className="rounded-xl bg-secondary p-6">
+                  <h3 className="mb-4 font-semibold">
+                    Hinnakirja eelvaade ühe toote kohta
+                  </h3>
+
+                  <div className="grid gap-4 sm:grid-cols-3">
+                    {[1, 2, 3].map((days) => (
+                      <div key={days} className="rounded-lg bg-surface p-4">
+                        <p className="text-sm text-muted">
+                          {days} {days === 1 ? "päev" : "päeva"}
+                        </p>
+
+                        <p className="mt-2 text-2xl font-bold text-primary">
+                          {formatPrice(
+                            form.pricePerDay +
+                              (days - 1) * form.additionalDayPrice,
+                          )}
+                        </p>
+                      </div>
+                    ))}
                   </div>
                 </div>
 
@@ -420,19 +486,28 @@ export default function RentalItemsPage() {
                 {item.description}
               </p>
 
-              <div className="my-6 grid grid-cols-2 gap-4 border-y border-border py-5">
-                <div>
-                  <p className="text-sm text-muted">Päevahind</p>
+              {/* Pricing information */}
+              <div className="my-6 space-y-4 border-y border-border py-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-muted">Esimene päev</p>
 
-                  <p className="mt-1 text-2xl font-bold text-primary">
+                  <p className="text-xl font-bold text-primary">
                     {formatPrice(item.pricePerDay)}
                   </p>
                 </div>
 
-                <div>
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm text-muted">Iga järgnev päev</p>
+
+                  <p className="text-xl font-bold text-primary">
+                    +{formatPrice(item.additionalDayPrice)}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-between gap-3">
                   <p className="text-sm text-muted">Kogus</p>
 
-                  <p className="mt-1 text-2xl font-bold">{item.quantity} tk</p>
+                  <p className="text-xl font-bold">{item.quantity} tk</p>
                 </div>
               </div>
 

@@ -3,6 +3,7 @@ export interface RentalItem {
   name: string;
   description: string;
   pricePerDay: number;
+  additionalDayPrice: number;
   quantity: number;
   isActive: boolean;
   createdAt: string;

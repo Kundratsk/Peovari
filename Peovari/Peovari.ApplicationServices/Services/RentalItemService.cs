@@ -26,6 +26,7 @@ namespace Peovari.ApplicationServices.Services
                     Name = x.Name,
                     Description = x.Description,
                     PricePerDay = x.PricePerDay,
+                    AdditionalDayPrice = x.AdditionalDayPrice,
                     Quantity = x.Quantity,
                     IsActive = x.IsActive,
                     CreatedAt = x.CreatedAt,
@@ -54,6 +55,7 @@ namespace Peovari.ApplicationServices.Services
                 Name = dto.Name,
                 Description = dto.Description,
                 PricePerDay = dto.PricePerDay,
+                AdditionalDayPrice = dto.AdditionalDayPrice,
                 Quantity = dto.Quantity,
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
@@ -76,6 +78,7 @@ namespace Peovari.ApplicationServices.Services
             item.Name = dto.Name;
             item.Description = dto.Description;
             item.PricePerDay = dto.PricePerDay;
+            item.AdditionalDayPrice = dto.AdditionalDayPrice;
             item.Quantity = dto.Quantity;
             item.IsActive = dto.IsActive;
             item.UpdatedAt = DateTime.UtcNow;
@@ -110,6 +113,7 @@ namespace Peovari.ApplicationServices.Services
                 Name = item.Name,
                 Description = item.Description,
                 PricePerDay = item.PricePerDay,
+                AdditionalDayPrice = item.AdditionalDayPrice,
                 Quantity = item.Quantity,
                 IsActive = item.IsActive,
                 CreatedAt = item.CreatedAt,

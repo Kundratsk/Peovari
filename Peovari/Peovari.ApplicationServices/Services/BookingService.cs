@@ -1,20 +1,35 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Peovari.Core.Domain;
 using Peovari.Core.Dto;
 using Peovari.Core.Enums;
 using Peovari.Core.ServiceInterface;
+using Peovari.Core.Settings;
 using Peovari.Data;
 using System.Data;
+using System.Globalization;
+using System.Net;
 
 namespace Peovari.ApplicationServices.Services
 {
     public class BookingService : IBookingService
     {
         private readonly PeovariDbContext _context;
+        private readonly IEmailService _emailService;
+        private readonly EmailSettings _emailSettings;
+        private readonly ILogger<BookingService> _logger;
 
-        public BookingService(PeovariDbContext context)
+        public BookingService(
+            PeovariDbContext context,
+            IEmailService emailService,
+            IOptions<EmailSettings> emailSettings,
+            ILogger<BookingService> logger)
         {
             _context = context;
+            _emailService = emailService;
+            _emailSettings = emailSettings.Value;
+            _logger = logger;
         }
 
         // Get all bookings
@@ -61,50 +76,60 @@ namespace Peovari.ApplicationServices.Services
             if (dto.Quantity <= 0)
                 throw new ArgumentException("Invalid quantity.");
 
-            await using var transaction =
+            Booking booking;
+
+            await using (var transaction =
                 await _context.Database.BeginTransactionAsync(
-                    IsolationLevel.Serializable);
-
-            var rentalItem = await _context.RentalItems
-                .FirstOrDefaultAsync(x =>
-                    x.Id == dto.RentalItemId && x.IsActive);
-
-            if (rentalItem == null)
-                throw new InvalidOperationException("Rental item not found.");
-
-            var isAvailable = await IsAvailableAsync(
-                dto.RentalItemId,
-                dto.StartDate,
-                dto.EndDate,
-                dto.Quantity);
-
-            if (!isAvailable)
-                throw new InvalidOperationException("Rental item is not available.");
-
-            int rentalDays =
-                dto.EndDate.DayNumber - dto.StartDate.DayNumber + 1;
-
-            var booking = new Booking
+                    IsolationLevel.Serializable))
             {
-                Id = Guid.NewGuid(),
-                RentalItemId = rentalItem.Id,
-                RentalItem = rentalItem,
-                CustomerName = dto.CustomerName,
-                CustomerEmail = dto.CustomerEmail,
-                CustomerPhone = dto.CustomerPhone,
-                StartDate = dto.StartDate,
-                EndDate = dto.EndDate,
-                Quantity = dto.Quantity,
-                TotalPrice = rentalDays * rentalItem.PricePerDay * dto.Quantity,
-                EventAddress = dto.EventAddress,
-                Notes = dto.Notes,
-                Status = BookingStatus.Pending,
-                CreatedAt = DateTime.UtcNow
-            };
+                var rentalItem = await _context.RentalItems
+                    .FirstOrDefaultAsync(x =>
+                        x.Id == dto.RentalItemId && x.IsActive);
 
-            await _context.Bookings.AddAsync(booking);
-            await _context.SaveChangesAsync();
-            await transaction.CommitAsync();
+                if (rentalItem == null)
+                    throw new InvalidOperationException("Rental item not found.");
+
+                var isAvailable = await IsAvailableAsync(
+                    dto.RentalItemId,
+                    dto.StartDate,
+                    dto.EndDate,
+                    dto.Quantity);
+
+                if (!isAvailable)
+                    throw new InvalidOperationException(
+                        "Rental item is not available.");
+
+                int rentalDays =
+                    dto.EndDate.DayNumber - dto.StartDate.DayNumber + 1;
+
+                booking = new Booking
+                {
+                    Id = Guid.NewGuid(),
+                    RentalItemId = rentalItem.Id,
+                    RentalItem = rentalItem,
+                    CustomerName = dto.CustomerName,
+                    CustomerEmail = dto.CustomerEmail,
+                    CustomerPhone = dto.CustomerPhone,
+                    StartDate = dto.StartDate,
+                    EndDate = dto.EndDate,
+                    Quantity = dto.Quantity,
+                    TotalPrice =
+                        (rentalItem.PricePerDay +
+                        (rentalDays - 1) * rentalItem.AdditionalDayPrice)
+                        * dto.Quantity,
+                    EventAddress = dto.EventAddress,
+                    Notes = dto.Notes,
+                    Status = BookingStatus.Pending,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                await _context.Bookings.AddAsync(booking);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+            }
+
+            // Send emails after the database transaction has finished
+            await SendBookingCreatedEmailsAsync(booking);
 
             return MapToDto(booking);
         }
@@ -142,6 +167,9 @@ namespace Peovari.ApplicationServices.Services
             booking.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+
+            // Send booking status notification
+            await SendBookingStatusEmailAsync(booking);
 
             return MapToDto(booking);
         }
@@ -207,6 +235,280 @@ namespace Peovari.ApplicationServices.Services
             }
 
             return true;
+        }
+
+        // Send emails when a new booking is created
+        private async Task SendBookingCreatedEmailsAsync(Booking booking)
+        {
+            string customerName = Encode(booking.CustomerName);
+            string customerEmail = Encode(booking.CustomerEmail);
+            string customerPhone = Encode(booking.CustomerPhone);
+            string eventAddress = Encode(booking.EventAddress);
+            string notes = Encode(booking.Notes ?? "Lisainfo puudub.");
+
+            string bookingSummary = BuildBookingSummary(booking);
+
+            // Customer email
+            string customerBody = $"""
+                <h2>Täname broneerimistaotluse eest!</h2>
+
+                <p>Tere, {customerName}!</p>
+
+                <p>Oleme sinu broneerimistaotluse edukalt kätte saanud.</p>
+
+                {bookingSummary}
+
+                <p>
+                    <strong>Staatus:</strong>
+                    <span style="color:#a16207;">Ootel</span>
+                </p>
+
+                <p>
+                    Sinu broneering ei ole veel kinnitatud.
+                    Vaatame taotluse üle ja anname sulle teada,
+                    kui broneering on kinnitatud.
+                </p>
+                """;
+
+            await TrySendEmailAsync(
+                booking.Id,
+                booking.CustomerEmail,
+                "Peovari – broneerimistaotlus vastu võetud",
+                BuildEmailTemplate(customerBody),
+                "Customer");
+
+            // Administrator email
+            string adminBody = $"""
+                <h2>Uus broneerimistaotlus!</h2>
+
+                <p>Peovari veebilehele saabus uus broneering.</p>
+
+                <h3>Kliendi andmed</h3>
+
+                <p><strong>Nimi:</strong> {customerName}</p>
+                <p><strong>E-post:</strong> {customerEmail}</p>
+                <p><strong>Telefon:</strong> {customerPhone}</p>
+                <p><strong>Aadress:</strong> {eventAddress}</p>
+                <p><strong>Lisainfo:</strong> {notes}</p>
+
+                {bookingSummary}
+
+                <p><strong>Broneeringu ID:</strong> {booking.Id}</p>
+
+                <p>Broneeringu kinnitamiseks ava Peovari adminipaneel.</p>
+                """;
+
+            await TrySendEmailAsync(
+                booking.Id,
+                _emailSettings.AdminEmail,
+                "Peovari – uus broneering",
+                BuildEmailTemplate(adminBody),
+                "Admin");
+        }
+
+        // Send email when booking status changes
+        private async Task SendBookingStatusEmailAsync(Booking booking)
+        {
+            var (subject, title, description, color) = booking.Status switch
+            {
+                BookingStatus.Confirmed => (
+                    "Peovari – broneering kinnitatud",
+                    "Sinu broneering on kinnitatud!",
+                    "Ootame põnevusega sinu üritust. Sinu rendivarustus on broneeritud.",
+                    "#15803d"
+                ),
+
+                BookingStatus.Rejected => (
+                    "Peovari – broneering tagasi lükatud",
+                    "Broneeringut ei olnud võimalik kinnitada",
+                    "Kahjuks ei saanud me sinu broneerimistaotlust kinnitada.",
+                    "#b91c1c"
+                ),
+
+                BookingStatus.Cancelled => (
+                    "Peovari – broneering tühistatud",
+                    "Sinu broneering on tühistatud",
+                    "Sinu broneering on tühistatud. Küsimuste korral võta meiega ühendust.",
+                    "#b91c1c"
+                ),
+
+                BookingStatus.Completed => (
+                    "Peovari – täname sind!",
+                    "Täname, et valisid Peovari!",
+                    "Loodame, et sinu üritus õnnestus. Ootame sind tagasi!",
+                    "#234d3c"
+                ),
+
+                _ => ("", "", "", "")
+            };
+
+            if (string.IsNullOrEmpty(subject))
+                return;
+
+            string customerName = Encode(booking.CustomerName);
+
+            string body = $"""
+                <h2 style="color:{color};">{title}</h2>
+
+                <p>Tere, {customerName}!</p>
+
+                <p>{description}</p>
+
+                {BuildBookingSummary(booking)}
+
+                <p><strong>Broneeringu ID:</strong> {booking.Id}</p>
+                """;
+
+                    await TrySendEmailAsync(
+                        booking.Id,
+                        booking.CustomerEmail,
+                        subject,
+                        BuildEmailTemplate(body),
+                        "Customer");
+        }
+
+        // Build booking details for emails
+        private static string BuildBookingSummary(Booking booking)
+        {
+            string rentalItemName = Encode(booking.RentalItem.Name);
+
+            string totalPrice = booking.TotalPrice.ToString(
+                "C",
+                CultureInfo.GetCultureInfo("et-EE"));
+
+            return $"""
+                <div style="
+                    background-color:#f5f7f5;
+                    border:1px solid #dce8df;
+                    border-radius:12px;
+                    padding:20px;
+                    margin:20px 0;">
+
+                    <h3>Broneeringu andmed</h3>
+
+                    <p>
+                        <strong>Renditoode:</strong>
+                        {rentalItemName}
+                    </p>
+
+                    <p>
+                        <strong>Alguskuupäev:</strong>
+                        {booking.StartDate:dd.MM.yyyy}
+                    </p>
+
+                    <p>
+                        <strong>Lõppkuupäev:</strong>
+                        {booking.EndDate:dd.MM.yyyy}
+                    </p>
+
+                    <p>
+                        <strong>Kogus:</strong>
+                        {booking.Quantity} tk
+                    </p>
+
+                    <p style="font-size:20px;color:#234d3c;">
+                        <strong>Koguhind: {totalPrice}</strong>
+                    </p>
+                </div>
+                """;
+        }
+
+        // Build common email design
+        private static string BuildEmailTemplate(string content)
+        {
+            return $"""
+                <!DOCTYPE html>
+                <html lang="et">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport"
+                          content="width=device-width, initial-scale=1.0">
+                </head>
+
+                <body style="
+                    margin:0;
+                    padding:20px;
+                    background-color:#fafaf7;
+                    font-family:Arial,sans-serif;
+                    color:#17221c;
+                    line-height:1.6;">
+
+                    <div style="
+                        max-width:600px;
+                        margin:auto;
+                        background-color:#ffffff;
+                        border:1px solid #e5e7eb;
+                        border-radius:12px;
+                        overflow:hidden;">
+
+                        <div style="
+                            background-color:#234d3c;
+                            color:#ffffff;
+                            padding:30px;">
+
+                            <h1 style="margin:0;">Peovari.</h1>
+
+                            <p style="margin-bottom:0;">
+                                Sinu üritus, meie varjualune.
+                            </p>
+                        </div>
+
+                        <div style="padding:30px;">
+
+                            {content}
+
+                            <p>
+                                Parimate soovidega,<br>
+                                <strong>Peovari</strong>
+                            </p>
+                        </div>
+
+                        <div style="
+                            background-color:#f5f7f5;
+                            padding:20px;
+                            text-align:center;
+                            color:#6b7280;
+                            font-size:12px;">
+
+                            See on automaatselt saadetud e-kiri.
+
+                        </div>
+                    </div>
+                </body>
+                </html>
+                """;
+        }
+
+        // Send email without interrupting the booking process
+        private async Task TrySendEmailAsync(
+            Guid bookingId,
+            string toEmail,
+            string subject,
+            string htmlBody,
+            string recipientType)
+        {
+            try
+            {
+                await _emailService.SendEmailAsync(
+                    toEmail,
+                    subject,
+                    htmlBody);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    "Email sending failed for booking {BookingId}. " +
+                    "Recipient: {RecipientType}. Error: {ErrorType}",
+                    bookingId,
+                    recipientType,
+                    ex.GetType().Name);
+            }
+        }
+
+        // Protect HTML from user-provided content
+        private static string Encode(string value)
+        {
+            return WebUtility.HtmlEncode(value);
         }
 
         // Convert entity to DTO

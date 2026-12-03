@@ -34,6 +34,8 @@ export default function PricingSection() {
           </p>
 
           <h2 className="mt-3 text-4xl font-bold">Leia sobiv rendilahendus</h2>
+
+          <p className="mt-4 text-muted">Lihtne ja läbipaistev hinnastamine.</p>
         </div>
 
         {loading && (
@@ -50,23 +52,52 @@ export default function PricingSection() {
           {items.map((item) => (
             <div
               key={item.id}
-              className="rounded-3xl border border-border bg-surface p-8 shadow-sm"
+              className="flex flex-col rounded-3xl border border-border bg-surface p-8 shadow-sm"
             >
               <h3 className="text-2xl font-bold">{item.name}</h3>
 
+              {/* First day price */}
               <p className="mt-4 text-4xl font-bold text-primary">
                 {item.pricePerDay.toFixed(2)} €
               </p>
 
-              <p className="mt-2 text-muted">Päeva kohta</p>
+              <p className="mt-2 text-muted">Esimene rendipäev</p>
 
-              <p className="my-8 text-muted">{item.description}</p>
+              {/* Additional day price */}
+              <div className="mt-6 rounded-xl bg-secondary p-4">
+                <p className="text-sm text-muted">Iga järgnev päev</p>
+
+                <p className="mt-1 text-2xl font-bold text-primary">
+                  +{item.additionalDayPrice.toFixed(2)} €
+                </p>
+              </div>
+
+              <p className="my-6 text-muted">{item.description}</p>
+
+              {/* Pricing examples */}
+              <div className="mb-8 space-y-3 border-y border-border py-5">
+                <h4 className="mb-4 font-semibold">Hinnanäited</h4>
+
+                {[2, 3, 7].map((days) => (
+                  <div key={days} className="flex justify-between">
+                    <span className="text-muted">{days} päeva</span>
+
+                    <span className="font-semibold">
+                      {(
+                        item.pricePerDay +
+                        (days - 1) * item.additionalDayPrice
+                      ).toFixed(2)}{" "}
+                      €
+                    </span>
+                  </div>
+                ))}
+              </div>
 
               <Link
                 href={`/broneeri?rentalItemId=${item.id}`}
-                className="block rounded-lg bg-primary px-6 py-4 text-center font-medium text-white transition hover:bg-primary-hover"
+                className="mt-auto block rounded-lg bg-primary px-6 py-4 text-center font-medium text-white transition hover:bg-primary-hover"
               >
-                Broneeri telk
+                Broneeri
               </Link>
             </div>
           ))}
