@@ -16,6 +16,7 @@ namespace Peovari.Api.Controllers
             _rentalItemService = rentalItemService;
         }
 
+        // Get all rental items
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -29,6 +30,7 @@ namespace Peovari.Api.Controllers
             return Ok(items);
         }
 
+        // Get rental item by ID
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
@@ -43,18 +45,30 @@ namespace Peovari.Api.Controllers
             return Ok(item);
         }
 
+        // Create rental item
         [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create(RentalItemDto dto)
         {
-            var item = await _rentalItemService.CreateAsync(dto);
+            try
+            {
+                var item = await _rentalItemService.CreateAsync(dto);
 
-            return CreatedAtAction(
-                nameof(GetById),
-                new { id = item.Id },
-                item);
+                return CreatedAtAction(
+                    nameof(GetById),
+                    new { id = item.Id },
+                    item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message
+                });
+            }
         }
 
+        // Update rental item
         [Authorize(Roles = "Admin")]
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update(
@@ -62,14 +76,32 @@ namespace Peovari.Api.Controllers
         {
             dto.Id = id;
 
-            var item = await _rentalItemService.UpdateAsync(dto);
+            try
+            {
+                var item = await _rentalItemService.UpdateAsync(dto);
 
-            if (item == null)
-                return NotFound();
+                if (item == null)
+                    return NotFound();
 
-            return Ok(item);
+                return Ok(item);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new
+                {
+                    message = ex.Message
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(new
+                {
+                    message = ex.Message
+                });
+            }
         }
 
+        // Deactivate rental item
         [Authorize(Roles = "Admin")]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)

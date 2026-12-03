@@ -9,6 +9,7 @@ import {
   getAdminRentalItems,
   createRentalItem,
   updateRentalItem,
+  deleteRentalItem,
 } from "@/lib/admin";
 import type { RentalItemInput } from "@/lib/admin";
 import type { RentalItem } from "@/types/rentalItem";
@@ -31,6 +32,18 @@ function formatPrice(price: number) {
   }).format(price);
 }
 
+// Convert rental item to form data
+function toForm(item: RentalItem): RentalItemInput {
+  return {
+    name: item.name,
+    description: item.description,
+    pricePerDay: item.pricePerDay,
+    additionalDayPrice: item.additionalDayPrice,
+    quantity: item.quantity,
+    isActive: item.isActive,
+  };
+}
+
 export default function RentalItemsPage() {
   const router = useRouter();
 
@@ -39,12 +52,15 @@ export default function RentalItemsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<RentalItemInput>({ ...emptyForm });
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  const busy = saving || updatingId !== null;
 
   // Check authentication and load rental items
   useEffect(() => {
@@ -97,16 +113,7 @@ export default function RentalItemsPage() {
   // Open edit form
   function handleEdit(item: RentalItem) {
     setEditingId(item.id);
-
-    setForm({
-      name: item.name,
-      description: item.description,
-      pricePerDay: item.pricePerDay,
-      additionalDayPrice: item.additionalDayPrice,
-      quantity: item.quantity,
-      isActive: item.isActive,
-    });
-
+    setForm(toForm(item));
     setShowForm(true);
     setError("");
     setSuccess("");
@@ -120,11 +127,14 @@ export default function RentalItemsPage() {
     setError("");
   }
 
-  // Save rental item
+  // Create or update rental item
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
 
-    if (saving || !authorized) return;
+    if (busy || !authorized) return;
+
+    setError("");
+    setSuccess("");
 
     if (!form.name.trim() || !form.description.trim()) {
       setError("Nimi ja kirjeldus on kohustuslikud.");
@@ -159,8 +169,6 @@ export default function RentalItemsPage() {
     }
 
     setSaving(true);
-    setError("");
-    setSuccess("");
 
     const payload = {
       ...form,
@@ -194,6 +202,60 @@ export default function RentalItemsPage() {
       );
     } finally {
       setSaving(false);
+    }
+  }
+
+  // Activate or deactivate rental item
+  async function handleToggleActive(item: RentalItem) {
+    if (busy || !authorized || showForm) return;
+
+    const confirmed = window.confirm(
+      item.isActive
+        ? `Kas soovid renditoote "${item.name}" deaktiveerida? Olemasolevad broneeringud säilivad.`
+        : `Kas soovid renditoote "${item.name}" uuesti aktiveerida?`,
+    );
+
+    if (!confirmed) return;
+
+    setUpdatingId(item.id);
+    setError("");
+    setSuccess("");
+
+    try {
+      if (item.isActive) {
+        await deleteRentalItem(item.id);
+
+        setItems((previous) =>
+          previous.map((currentItem) =>
+            currentItem.id === item.id
+              ? { ...currentItem, isActive: false }
+              : currentItem,
+          ),
+        );
+
+        setSuccess("Renditoode edukalt deaktiveeritud.");
+      } else {
+        const updatedItem = await updateRentalItem(item.id, {
+          ...toForm(item),
+          isActive: true,
+        });
+
+        setItems((previous) =>
+          previous.map((currentItem) =>
+            currentItem.id === item.id ? updatedItem : currentItem,
+          ),
+        );
+
+        setSuccess("Renditoode edukalt aktiveeritud.");
+      }
+    } catch (error) {
+      setError(
+        error instanceof Error
+          ? error.message
+          : "Renditoote staatuse muutmine ebaõnnestus.",
+      );
+    } finally {
+      setUpdatingId(null);
     }
   }
 
@@ -231,21 +293,46 @@ export default function RentalItemsPage() {
             <h1 className="mt-4 text-4xl font-bold">Renditooted</h1>
 
             <p className="mt-2 text-muted">
-              Halda oma rendivarustust ja hindu.
+              Halda rendivarustust, koguseid ja hindu.
             </p>
           </div>
 
           <button
             onClick={handleCreate}
-            disabled={saving}
+            disabled={busy || showForm}
             className="rounded-xl bg-primary px-6 py-3 font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
           >
             + Lisa renditoode
           </button>
         </div>
 
-        {/* Error message */}
-        {error && (
+        {/* Statistics */}
+        <div className="mb-8 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <p className="text-muted">Renditooted kokku</p>
+
+            <p className="mt-2 text-3xl font-bold">{items.length}</p>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <p className="text-muted">Aktiivsed</p>
+
+            <p className="mt-2 text-3xl font-bold text-green-700">
+              {items.filter((item) => item.isActive).length}
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-surface p-6">
+            <p className="text-muted">Mitteaktiivsed</p>
+
+            <p className="mt-2 text-3xl font-bold text-gray-500">
+              {items.filter((item) => !item.isActive).length}
+            </p>
+          </div>
+        </div>
+
+        {/* Messages */}
+        {error && !showForm && (
           <div
             role="alert"
             className="mb-6 rounded-xl bg-red-50 p-4 text-red-700"
@@ -254,7 +341,6 @@ export default function RentalItemsPage() {
           </div>
         )}
 
-        {/* Success message */}
         {success && (
           <div
             role="status"
@@ -271,8 +357,8 @@ export default function RentalItemsPage() {
               {editingId ? "Muuda renditoodet" : "Lisa uus renditoode"}
             </h2>
 
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <fieldset disabled={saving} className="min-w-0 space-y-6">
+            <form onSubmit={handleSubmit}>
+              <fieldset disabled={busy} className="min-w-0 space-y-6">
                 <div>
                   <label htmlFor="name" className="mb-2 block font-medium">
                     Renditoote nimi
@@ -318,7 +404,7 @@ export default function RentalItemsPage() {
                   />
                 </div>
 
-                {/* Pricing */}
+                {/* Prices and quantity */}
                 <div className="grid gap-6 sm:grid-cols-3">
                   <div>
                     <label
@@ -387,7 +473,6 @@ export default function RentalItemsPage() {
                       max={2147483647}
                       step={1}
                       value={form.quantity}
-                      readOnly={editingId !== null}
                       onChange={(e) =>
                         setForm({
                           ...form,
@@ -398,11 +483,9 @@ export default function RentalItemsPage() {
                       className={inputStyle}
                     />
 
-                    {editingId && (
-                      <p className="mt-2 text-sm text-muted">
-                        Koguse muutmine lisatakse hiljem.
-                      </p>
-                    )}
+                    <p className="mt-2 text-xs text-muted">
+                      Kogus peab katma olemasolevad broneeringud.
+                    </p>
                   </div>
                 </div>
 
@@ -430,10 +513,20 @@ export default function RentalItemsPage() {
                   </div>
                 </div>
 
+                {error && (
+                  <div
+                    role="alert"
+                    className="rounded-xl bg-red-50 p-4 text-red-700"
+                  >
+                    {error}
+                  </div>
+                )}
+
+                {/* Form buttons */}
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="submit"
-                    className="rounded-xl bg-primary px-6 py-3 font-medium text-white transition hover:bg-primary-hover"
+                    className="rounded-xl bg-primary px-6 py-3 font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
                   >
                     {saving ? "Salvestan..." : "Salvesta"}
                   </button>
@@ -464,10 +557,12 @@ export default function RentalItemsPage() {
               key={item.id}
               className="flex flex-col rounded-2xl border border-border bg-surface p-6 shadow-sm"
             >
+              {/* Product image */}
               <div className="mb-5 flex aspect-video items-center justify-center rounded-xl bg-secondary">
                 <span className="text-muted">Renditoote pilt</span>
               </div>
 
+              {/* Name and status */}
               <div className="flex items-start justify-between gap-3">
                 <h2 className="text-2xl font-bold">{item.name}</h2>
 
@@ -486,7 +581,7 @@ export default function RentalItemsPage() {
                 {item.description}
               </p>
 
-              {/* Pricing information */}
+              {/* Product information */}
               <div className="my-6 space-y-4 border-y border-border py-5">
                 <div className="flex items-center justify-between gap-3">
                   <p className="text-sm text-muted">Esimene päev</p>
@@ -511,13 +606,46 @@ export default function RentalItemsPage() {
                 </div>
               </div>
 
-              <button
-                onClick={() => handleEdit(item)}
-                disabled={saving}
-                className="mt-auto w-full rounded-xl bg-primary px-5 py-3 font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
-              >
-                Muuda
-              </button>
+              {!item.isActive && (
+                <p className="mb-4 rounded-lg bg-gray-100 p-3 text-sm text-gray-600">
+                  Renditoode on klientide eest peidetud. Olemasolevad
+                  broneeringud säilivad.
+                </p>
+              )}
+
+              {item.isActive && item.quantity === 0 && (
+                <p className="mb-4 rounded-lg bg-yellow-50 p-3 text-sm text-yellow-800">
+                  Renditoode on aktiivne, kuid kogus on 0. Broneerimine ei ole
+                  võimalik.
+                </p>
+              )}
+
+              {/* Actions */}
+              <div className="mt-auto space-y-3">
+                <button
+                  onClick={() => handleEdit(item)}
+                  disabled={busy || showForm}
+                  className="w-full rounded-xl bg-primary px-5 py-3 font-medium text-white transition hover:bg-primary-hover disabled:opacity-50"
+                >
+                  Muuda
+                </button>
+
+                <button
+                  onClick={() => handleToggleActive(item)}
+                  disabled={busy || showForm}
+                  className={`w-full rounded-xl border px-5 py-3 font-medium transition disabled:opacity-50 ${
+                    item.isActive
+                      ? "border-red-200 text-red-600 hover:bg-red-50"
+                      : "border-green-200 text-green-700 hover:bg-green-50"
+                  }`}
+                >
+                  {updatingId === item.id
+                    ? "Salvestan..."
+                    : item.isActive
+                      ? "Deaktiveeri"
+                      : "Aktiveeri"}
+                </button>
+              </div>
             </article>
           ))}
         </div>

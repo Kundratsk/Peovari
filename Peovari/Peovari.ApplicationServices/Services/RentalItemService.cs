@@ -1,8 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Peovari.Core.Domain;
 using Peovari.Core.Dto;
+using Peovari.Core.Enums;
 using Peovari.Core.ServiceInterface;
 using Peovari.Data;
+using System.Data;
 
 namespace Peovari.ApplicationServices.Services
 {
@@ -49,6 +51,9 @@ namespace Peovari.ApplicationServices.Services
         // Create rental item
         public async Task<RentalItemDto> CreateAsync(RentalItemDto dto)
         {
+            if (dto.Quantity < 0)
+                throw new ArgumentException("Invalid quantity.");
+
             var item = new RentalItem
             {
                 Id = Guid.NewGuid(),
@@ -70,10 +75,33 @@ namespace Peovari.ApplicationServices.Services
         // Update rental item
         public async Task<RentalItemDto?> UpdateAsync(RentalItemDto dto)
         {
-            var item = await _context.RentalItems.FindAsync(dto.Id);
+            if (dto.Quantity < 0)
+                throw new ArgumentException("Invalid quantity.");
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
+
+            var item = await _context.RentalItems
+                .FirstOrDefaultAsync(x => x.Id == dto.Id);
 
             if (item == null)
                 return null;
+
+            // Check existing bookings before reducing quantity
+            if (dto.Quantity < item.Quantity)
+            {
+                long minimumQuantity =
+                    await GetMinimumRequiredQuantityAsync(item.Id);
+
+                if (dto.Quantity < minimumQuantity)
+                {
+                    throw new InvalidOperationException(
+                        $"Kogust ei saa vähendada. " +
+                        $"Olemasolevate broneeringute tõttu peab " +
+                        $"kogus olema vähemalt {minimumQuantity}.");
+                }
+            }
 
             item.Name = dto.Name;
             item.Description = dto.Description;
@@ -84,14 +112,77 @@ namespace Peovari.ApplicationServices.Services
             item.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return MapToDto(item);
+        }
+
+        // Calculate minimum quantity required by existing bookings
+        private async Task<long> GetMinimumRequiredQuantityAsync(
+            Guid rentalItemId)
+        {
+            var today = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+                    DateTime.UtcNow, "Europe/Tallinn"));
+
+            var bookings = await _context.Bookings
+                .AsNoTracking()
+                .Where(x =>
+                    x.RentalItemId == rentalItemId &&
+                    x.EndDate >= today &&
+                    (x.Status == BookingStatus.Pending ||
+                     x.Status == BookingStatus.Confirmed))
+                .Select(x => new
+                {
+                    x.StartDate,
+                    x.EndDate,
+                    x.Quantity
+                })
+                .ToListAsync();
+
+            var quantityChanges = new SortedDictionary<int, long>();
+
+            foreach (var booking in bookings)
+            {
+                int startDay = Math.Max(
+                    booking.StartDate.DayNumber,
+                    today.DayNumber);
+
+                int endDay = booking.EndDate.DayNumber + 1;
+
+                quantityChanges[startDay] =
+                    quantityChanges.GetValueOrDefault(startDay)
+                    + booking.Quantity;
+
+                quantityChanges[endDay] =
+                    quantityChanges.GetValueOrDefault(endDay)
+                    - booking.Quantity;
+            }
+
+            long currentQuantity = 0;
+            long minimumQuantity = 0;
+
+            foreach (var change in quantityChanges)
+            {
+                currentQuantity += change.Value;
+
+                minimumQuantity = Math.Max(
+                    minimumQuantity,
+                    currentQuantity);
+            }
+
+            return minimumQuantity;
         }
 
         // Soft delete rental item
         public async Task<bool> DeleteAsync(Guid id)
         {
-            var item = await _context.RentalItems.FindAsync(id);
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    IsolationLevel.Serializable);
+
+            var item = await _context.RentalItems
+                .FirstOrDefaultAsync(x => x.Id == id);
 
             if (item == null)
                 return false;
@@ -100,6 +191,7 @@ namespace Peovari.ApplicationServices.Services
             item.UpdatedAt = DateTime.UtcNow;
 
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
             return true;
         }

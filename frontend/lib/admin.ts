@@ -13,6 +13,34 @@ export interface RentalItemInput {
   isActive: boolean;
 }
 
+// Read error message from API
+async function getErrorMessage(
+  response: Response,
+  fallback: string,
+): Promise<string> {
+  try {
+    const data = await response.json();
+
+    if (typeof data.message === "string") {
+      return data.message;
+    }
+
+    if (data.errors && typeof data.errors === "object") {
+      const messages = Object.values(data.errors)
+        .flat()
+        .filter((message) => typeof message === "string");
+
+      if (messages.length > 0) {
+        return messages.join(" ");
+      }
+    }
+
+    return fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 // Get all bookings
 export async function getAdminBookings(): Promise<Booking[]> {
   const response = await fetch(`${API_URL}/api/Booking`, {
@@ -21,7 +49,9 @@ export async function getAdminBookings(): Promise<Booking[]> {
   });
 
   if (!response.ok) {
-    throw new Error("Broneeringute laadimine ebaõnnestus.");
+    throw new Error(
+      await getErrorMessage(response, "Broneeringute laadimine ebaõnnestus."),
+    );
   }
 
   return response.json();
@@ -35,7 +65,9 @@ export async function getAdminRentalItems(): Promise<RentalItem[]> {
   });
 
   if (!response.ok) {
-    throw new Error("Renditoodete laadimine ebaõnnestus.");
+    throw new Error(
+      await getErrorMessage(response, "Renditoodete laadimine ebaõnnestus."),
+    );
   }
 
   return response.json();
@@ -60,7 +92,12 @@ export async function updateBookingStatus(
   );
 
   if (!response.ok) {
-    throw new Error("Broneeringu staatuse muutmine ebaõnnestus.");
+    throw new Error(
+      await getErrorMessage(
+        response,
+        "Broneeringu staatuse muutmine ebaõnnestus.",
+      ),
+    );
   }
 
   return response.json();
@@ -83,7 +120,9 @@ export async function createRentalItem(
   });
 
   if (!response.ok) {
-    throw new Error("Renditoote loomine ebaõnnestus.");
+    throw new Error(
+      await getErrorMessage(response, "Renditoote loomine ebaõnnestus."),
+    );
   }
 
   return response.json();
@@ -107,7 +146,9 @@ export async function updateRentalItem(
   });
 
   if (!response.ok) {
-    throw new Error("Renditoote muutmine ebaõnnestus.");
+    throw new Error(
+      await getErrorMessage(response, "Renditoote muutmine ebaõnnestus."),
+    );
   }
 
   return response.json();
@@ -126,6 +167,11 @@ export async function deleteRentalItem(id: string): Promise<void> {
   });
 
   if (!response.ok) {
-    throw new Error("Renditoote deaktiveerimine ebaõnnestus.");
+    throw new Error(
+      await getErrorMessage(
+        response,
+        "Renditoote deaktiveerimine ebaõnnestus.",
+      ),
+    );
   }
 }
