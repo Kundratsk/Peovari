@@ -1,0 +1,73 @@
+﻿using Microsoft.AspNetCore.Mvc;
+using Peovari.Core.Dto;
+using Peovari.Core.ServiceInterface;
+
+namespace Peovari.Api.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    public class RentalItemController : ControllerBase
+    {
+        private readonly IRentalItemService _rentalItemService;
+
+        public RentalItemController(IRentalItemService rentalItemService)
+        {
+            _rentalItemService = rentalItemService;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            var items = await _rentalItemService.GetAllAsync();
+
+            return Ok(items);
+        }
+
+        [HttpGet("{id:guid}")]
+        public async Task<IActionResult> GetById(Guid id)
+        {
+            var item = await _rentalItemService.GetByIdAsync(id);
+
+            if (item == null)
+                return NotFound();
+
+            return Ok(item);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(RentalItemDto dto)
+        {
+            var item = await _rentalItemService.CreateAsync(dto);
+
+            return CreatedAtAction(
+                nameof(GetById),
+                new { id = item.Id },
+                item);
+        }
+
+        [HttpPut("{id:guid}")]
+        public async Task<IActionResult> Update(
+            Guid id, RentalItemDto dto)
+        {
+            dto.Id = id;
+
+            var item = await _rentalItemService.UpdateAsync(dto);
+
+            if (item == null)
+                return NotFound();
+
+            return Ok(item);
+        }
+
+        [HttpDelete("{id:guid}")]
+        public async Task<IActionResult> Delete(Guid id)
+        {
+            var result = await _rentalItemService.DeleteAsync(id);
+
+            if (!result)
+                return NotFound();
+
+            return NoContent();
+        }
+    }
+}
