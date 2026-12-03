@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Peovari.Core.Dto;
 using Peovari.Core.ServiceInterface;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Peovari.Api.Controllers
 {
@@ -34,6 +35,7 @@ namespace Peovari.Api.Controllers
             return Ok(item);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPost]
         public async Task<IActionResult> Create(RentalItemDto dto)
         {
@@ -45,6 +47,7 @@ namespace Peovari.Api.Controllers
                 item);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPut("{id:guid}")]
         public async Task<IActionResult> Update(
             Guid id, RentalItemDto dto)
@@ -59,6 +62,7 @@ namespace Peovari.Api.Controllers
             return Ok(item);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpDelete("{id:guid}")]
         public async Task<IActionResult> Delete(Guid id)
         {

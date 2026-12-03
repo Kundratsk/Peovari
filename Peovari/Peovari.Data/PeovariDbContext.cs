@@ -1,9 +1,10 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using Peovari.Core.Domain;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 
 namespace Peovari.Data
 {
-    public class PeovariDbContext : DbContext
+    public class PeovariDbContext : IdentityDbContext
     {
         public PeovariDbContext(
             DbContextOptions<PeovariDbContext> options)

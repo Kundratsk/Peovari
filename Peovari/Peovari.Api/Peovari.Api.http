@@ -2,6 +2,7 @@
 
 @RentalItemId = 0fc16ef3-34ed-4904-9073-357826353fce
 @BookingId = 0272f64f-b2f0-4ce0-876a-6531ca50d560
+@CsrfToken = CfDJ8FchHxpvb6BKhJ_g2fwK6-YbUUlrJ2B9ujKF_m-7HpXC-CSZD6WwM2eOk3hZX4xxWrYgVVjrxT8gDeg-BSLkgcmP4HXeQN2XT1pgNV_weRszbN7kvbtdgo36h9AljUbBKoEMDnx3e-GsYf3rvRCdP1w
 
 ### Get all rental items
 GET {{Peovari.Api_HostAddress}}/api/RentalItem
@@ -25,6 +26,7 @@ Accept: application/json
 ### Update rental item
 PUT {{Peovari.Api_HostAddress}}/api/RentalItem/{{RentalItemId}}
 Content-Type: application/json
+X-CSRF-TOKEN: {{CsrfToken}}
 
 {
     "name": "Peotelk",
@@ -67,4 +69,129 @@ Accept: application/json
 
     ### Cancel booking
 PATCH {{Peovari.Api_HostAddress}}/api/Booking/{{BookingId}}/status?status=Cancelled
+Accept: application/json
+
+### Create booking with invalid email
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "Test Klient",
+    "customerEmail": "vale-email",
+    "customerPhone": "+37255555555",
+    "startDate": "2027-06-12",
+    "endDate": "2027-06-14",
+    "quantity": 1,
+    "eventAddress": "Tallinn"
+}
+
+### Create booking without customer name
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "",
+    "customerEmail": "test@example.com",
+    "customerPhone": "+37255555555",
+    "startDate": "2027-06-12",
+    "endDate": "2027-06-14",
+    "quantity": 1,
+    "eventAddress": "Tallinn"
+}
+
+### Create booking with past date
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "Test Klient",
+    "customerEmail": "test@example.com",
+    "customerPhone": "+37255555555",
+    "startDate": "2025-06-12",
+    "endDate": "2025-06-14",
+    "quantity": 1,
+    "eventAddress": "Tallinn"
+}
+
+### Create booking with invalid rental period
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "Test Klient",
+    "customerEmail": "test@example.com",
+    "customerPhone": "+37255555555",
+    "startDate": "2027-06-14",
+    "endDate": "2027-06-12",
+    "quantity": 1,
+    "eventAddress": "Tallinn"
+}
+
+### Create booking exceeding maximum rental period
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "Test Klient",
+    "customerEmail": "test@example.com",
+    "customerPhone": "+37255555555",
+    "startDate": "2027-06-01",
+    "endDate": "2027-07-15",
+    "quantity": 1,
+    "eventAddress": "Tallinn"
+}
+
+### Create rental item with negative price
+POST {{Peovari.Api_HostAddress}}/api/RentalItem
+Content-Type: application/json
+
+{
+    "name": "Testtelk",
+    "description": "Valideerimise test",
+    "pricePerDay": -100,
+    "quantity": 1,
+    "isActive": true
+}
+
+### Create booking with negative quantity
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "Test Klient",
+    "customerEmail": "test@example.com",
+    "customerPhone": "+37255555555",
+    "startDate": "2027-06-12",
+    "endDate": "2027-06-14",
+    "quantity": -1,
+    "eventAddress": "Tallinn"
+}
+
+### Get CSRF token
+GET {{Peovari.Api_HostAddress}}/api/Auth/csrf-token
+Accept: application/json
+
+### Admin login
+POST {{Peovari.Api_HostAddress}}/api/Auth/login
+Content-Type: application/json
+X-CSRF-TOKEN: {{CsrfToken}}
+
+{
+    "email": "kundratsk@gmail.com",
+    "password": "LumeLauataja2003!"
+}
+
+### Check logged in admin
+GET {{Peovari.Api_HostAddress}}/api/Auth/me
+Accept: application/json
+
+### Admin logout
+POST {{Peovari.Api_HostAddress}}/api/Auth/logout
+X-CSRF-TOKEN: {{CsrfToken}}
 Accept: application/json

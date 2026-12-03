@@ -2,6 +2,7 @@
 using Peovari.Core.Dto;
 using Peovari.Core.Enums;
 using Peovari.Core.ServiceInterface;
+using Microsoft.AspNetCore.Authorization;
 
 namespace Peovari.Api.Controllers
 {
@@ -16,6 +17,7 @@ namespace Peovari.Api.Controllers
             _bookingService = bookingService;
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
@@ -24,6 +26,7 @@ namespace Peovari.Api.Controllers
             return Ok(bookings);
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpGet("{id:guid}")]
         public async Task<IActionResult> GetById(Guid id)
         {
@@ -57,6 +60,7 @@ namespace Peovari.Api.Controllers
             }
         }
 
+        [Authorize(Roles = "Admin")]
         [HttpPatch("{id:guid}/status")]
         public async Task<IActionResult> UpdateStatus(
             Guid id, BookingStatus status)
