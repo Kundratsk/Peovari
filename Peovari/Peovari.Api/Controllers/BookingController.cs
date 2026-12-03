@@ -96,5 +96,36 @@ namespace Peovari.Api.Controllers
 
             return Ok(new { isAvailable });
         }
+
+        // Get calendar availability
+        [HttpGet("calendar")]
+        [AllowAnonymous]
+        public async Task<IActionResult> GetCalendarAvailability(
+            [FromQuery] Guid rentalItemId,
+            [FromQuery] DateOnly startDate,
+            [FromQuery] DateOnly endDate)
+        {
+            try
+            {
+                var result = await _bookingService
+                    .GetCalendarAvailabilityAsync(
+                        rentalItemId,
+                        startDate,
+                        endDate);
+
+                return Ok(result);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+            catch (InvalidOperationException)
+            {
+                return NotFound(new
+                {
+                    message = "Rental item not found."
+                });
+            }
+        }
     }
 }

@@ -30,3 +30,9 @@ export enum BookingStatus {
 export interface AvailabilityResponse {
   isAvailable: boolean;
 }
+
+export interface AvailabilityDay {
+  date: string;
+  availableQuantity: number;
+  isAvailable: boolean;
+}

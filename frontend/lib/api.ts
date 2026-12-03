@@ -4,6 +4,7 @@ import type {
   CreateBooking,
   AvailabilityResponse,
 } from "@/types/booking";
+import type { AvailabilityDay } from "@/types/booking";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -88,6 +89,32 @@ export async function createBooking(booking: CreateBooking): Promise<Booking> {
 
   if (!response.ok) {
     throw new Error("Broneeringu saatmine ebaõnnestus.");
+  }
+
+  return response.json();
+}
+
+// Get calendar availability
+export async function getCalendarAvailability(
+  rentalItemId: string,
+  startDate: string,
+  endDate: string,
+): Promise<AvailabilityDay[]> {
+  const params = new URLSearchParams({
+    rentalItemId,
+    startDate,
+    endDate,
+  });
+
+  const response = await fetch(
+    `${API_URL}/api/Booking/calendar?${params.toString()}`,
+    {
+      cache: "no-store",
+    },
+  );
+
+  if (!response.ok) {
+    throw new Error("Kalendri saadavuse laadimine ebaõnnestus.");
   }
 
   return response.json();

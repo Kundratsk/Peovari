@@ -5,6 +5,7 @@ import type { FormEvent } from "react";
 import { getRentalItems, checkAvailability, createBooking } from "@/lib/api";
 import type { Booking } from "@/types/booking";
 import type { RentalItem } from "@/types/rentalItem";
+import AvailabilityCalendar from "@/components/AvailabilityCalendar";
 
 export default function BookingForm() {
   const [items, setItems] = useState<RentalItem[]>([]);
@@ -253,7 +254,15 @@ export default function BookingForm() {
           {items.length > 0 && (
             <select
               value={rentalItemId}
-              onChange={(e) => setRentalItemId(e.target.value)}
+              onChange={(e) => {
+                setRentalItemId(e.target.value);
+                setStartDate("");
+                setEndDate("");
+                setIsAvailable(null);
+                setCheckedSelection("");
+                setAvailabilityError("");
+                setSubmitError("");
+              }}
               aria-label="Renditoode"
               required
               className="w-full rounded-xl border border-border bg-background p-4"
@@ -272,43 +281,25 @@ export default function BookingForm() {
         <div>
           <h2 className="mb-4 text-2xl font-bold">2. Vali rendiperiood</h2>
 
-          <div className="grid gap-6 sm:grid-cols-2">
-            <div>
-              <label htmlFor="startDate" className="mb-2 block font-medium">
-                Alguskuupäev
-              </label>
+          {rentalItemId && today && (
+            <AvailabilityCalendar
+              key={rentalItemId}
+              rentalItemId={rentalItemId}
+              today={today}
+              startDate={startDate}
+              endDate={endDate}
+              onChange={(start, end) => {
+                if (start === startDate && end === endDate) return;
 
-              <input
-                id="startDate"
-                type="date"
-                value={startDate}
-                min={today || undefined}
-                required
-                onChange={(e) => {
-                  setStartDate(e.target.value);
-                  setEndDate("");
-                }}
-                className="w-full rounded-xl border border-border bg-background p-4"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="endDate" className="mb-2 block font-medium">
-                Lõppkuupäev
-              </label>
-
-              <input
-                id="endDate"
-                type="date"
-                value={endDate}
-                min={startDate || today || undefined}
-                disabled={!startDate}
-                required
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-xl border border-border bg-background p-4"
-              />
-            </div>
-          </div>
+                setStartDate(start);
+                setEndDate(end);
+                setIsAvailable(null);
+                setCheckedSelection("");
+                setAvailabilityError("");
+                setSubmitError("");
+              }}
+            />
+          )}
 
           {/* Availability result */}
           <div className="mt-4" aria-live="polite">

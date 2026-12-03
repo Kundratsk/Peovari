@@ -237,6 +237,82 @@ namespace Peovari.ApplicationServices.Services
             return true;
         }
 
+        // Get daily availability for the public calendar
+        public async Task<IEnumerable<AvailabilityDayDto>> GetCalendarAvailabilityAsync(
+            Guid rentalItemId,
+            DateOnly startDate,
+            DateOnly endDate)
+        {
+            var today = DateOnly.FromDateTime(
+                TimeZoneInfo.ConvertTimeBySystemTimeZoneId(
+                    DateTime.UtcNow, "Europe/Tallinn"));
+
+            // Validate request
+            if (rentalItemId == Guid.Empty)
+                throw new ArgumentException("Rental item ID is required.");
+
+            if (endDate < startDate)
+                throw new ArgumentException("Invalid date range.");
+
+            if (endDate.DayNumber - startDate.DayNumber + 1 > 93)
+                throw new ArgumentException("Date range cannot exceed 93 days.");
+
+            // Find rental item
+            var rentalItem = await _context.RentalItems
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.Id == rentalItemId && x.IsActive);
+
+            if (rentalItem == null)
+                throw new InvalidOperationException("Rental item not found.");
+
+            // Get overlapping bookings
+            var bookings = await _context.Bookings
+                .AsNoTracking()
+                .Where(x =>
+                    x.RentalItemId == rentalItemId &&
+                    x.StartDate <= endDate &&
+                    x.EndDate >= startDate &&
+                    (x.Status == BookingStatus.Pending ||
+                     x.Status == BookingStatus.Confirmed))
+                .Select(x => new
+                {
+                    x.StartDate,
+                    x.EndDate,
+                    x.Quantity
+                })
+                .ToListAsync();
+
+            var result = new List<AvailabilityDayDto>();
+
+            // Calculate availability for each day
+            for (int day = startDate.DayNumber;
+                 day <= endDate.DayNumber;
+                 day++)
+            {
+                var date = DateOnly.FromDayNumber(day);
+
+                int bookedQuantity = bookings
+                    .Where(x =>
+                        x.StartDate <= date &&
+                        x.EndDate >= date)
+                    .Sum(x => x.Quantity);
+
+                int availableQuantity = date < today
+                    ? 0
+                    : Math.Max(0, rentalItem.Quantity - bookedQuantity);
+
+                result.Add(new AvailabilityDayDto
+                {
+                    Date = date,
+                    AvailableQuantity = availableQuantity,
+                    IsAvailable = availableQuantity > 0
+                });
+            }
+
+            return result;
+        }
+
         // Send emails when a new booking is created
         private async Task SendBookingCreatedEmailsAsync(Booking booking)
         {

@@ -6,6 +6,10 @@ namespace Peovari.Core.ServiceInterface
     public interface IBookingService
     {
         Task<IEnumerable<BookingDto>> GetAllAsync();
+        Task<IEnumerable<AvailabilityDayDto>> GetCalendarAvailabilityAsync(
+            Guid rentalItemId,
+            DateOnly startDate,
+            DateOnly endDate);
 
         Task<BookingDto?> GetByIdAsync(Guid id);
 
