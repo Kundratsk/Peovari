@@ -14,7 +14,7 @@ import type { RentalItemImage } from "@/types/rentalItem";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const MAX_IMAGES = 10;
 
 interface RentalItemImageManagerProps {
@@ -52,7 +52,7 @@ export default function RentalItemImageManager({
           setError(
             error instanceof Error
               ? error.message
-              : "Piltide laadimine ebaõnnestus."
+              : "Piltide laadimine ebaõnnestus.",
           );
         }
       } finally {
@@ -86,11 +86,7 @@ export default function RentalItemImageManager({
     setError("");
     setSuccess("");
 
-    const allowedTypes = [
-      "image/jpeg",
-      "image/png",
-      "image/webp",
-    ];
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
 
     if (!allowedTypes.includes(file.type)) {
       setError("Lubatud formaadid on JPG, PNG ja WebP.");
@@ -98,7 +94,7 @@ export default function RentalItemImageManager({
     }
 
     if (file.size > MAX_FILE_SIZE) {
-      setError("Pildi maksimaalne suurus on 5 MB.");
+      setError("Pildi maksimaalne suurus on 10 MB.");
       return;
     }
 
@@ -119,7 +115,7 @@ export default function RentalItemImageManager({
       setError(
         error instanceof Error
           ? error.message
-          : "Pildi üleslaadimine ebaõnnestus."
+          : "Pildi üleslaadimine ebaõnnestus.",
       );
     } finally {
       setUploading(false);
@@ -135,10 +131,7 @@ export default function RentalItemImageManager({
     setSuccess("");
 
     try {
-      await setPrimaryRentalItemImage(
-        rentalItemId,
-        imageId
-      );
+      await setPrimaryRentalItemImage(rentalItemId, imageId);
 
       setSuccess("Põhipilt edukalt muudetud.");
 
@@ -147,7 +140,7 @@ export default function RentalItemImageManager({
       setError(
         error instanceof Error
           ? error.message
-          : "Põhipildi määramine ebaõnnestus."
+          : "Põhipildi määramine ebaõnnestus.",
       );
     } finally {
       setUpdatingId(null);
@@ -159,7 +152,7 @@ export default function RentalItemImageManager({
     if (busy) return;
 
     const confirmed = window.confirm(
-      "Kas oled kindel, et soovid selle pildi kustutada?"
+      "Kas oled kindel, et soovid selle pildi kustutada?",
     );
 
     if (!confirmed) return;
@@ -169,10 +162,7 @@ export default function RentalItemImageManager({
     setSuccess("");
 
     try {
-      await deleteRentalItemImage(
-        rentalItemId,
-        imageId
-      );
+      await deleteRentalItemImage(rentalItemId, imageId);
 
       setSuccess("Pilt edukalt kustutatud.");
 
@@ -181,7 +171,7 @@ export default function RentalItemImageManager({
       setError(
         error instanceof Error
           ? error.message
-          : "Pildi kustutamine ebaõnnestus."
+          : "Pildi kustutamine ebaõnnestus.",
       );
     } finally {
       setUpdatingId(null);
@@ -190,12 +180,9 @@ export default function RentalItemImageManager({
 
   return (
     <section className="rounded-2xl border border-border bg-surface p-6 sm:p-8">
-
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold">
-          {rentalItemName} – pildid
-        </h2>
+        <h2 className="text-2xl font-bold">{rentalItemName} – pildid</h2>
 
         <p className="mt-2 text-muted">
           Lisa, kustuta ja halda renditoote pilte.
@@ -228,13 +215,10 @@ export default function RentalItemImageManager({
 
       {/* Upload area */}
       <div className="mb-8 rounded-2xl border-2 border-dashed border-primary/30 bg-background p-8 text-center">
-
-        <h3 className="text-lg font-semibold">
-          Lisa uus pilt
-        </h3>
+        <h3 className="text-lg font-semibold">Lisa uus pilt</h3>
 
         <p className="mt-2 text-sm text-muted">
-          JPG, PNG või WebP. Maksimaalselt 5 MB.
+          JPG, PNG või WebP. Maksimaalselt 10 MB.
         </p>
 
         <input
@@ -242,20 +226,14 @@ export default function RentalItemImageManager({
           id={`upload-${rentalItemId}`}
           accept="image/jpeg,image/png,image/webp"
           onChange={handleUpload}
-          disabled={
-            busy ||
-            loading ||
-            images.length >= MAX_IMAGES
-          }
+          disabled={busy || loading || images.length >= MAX_IMAGES}
           className="peer sr-only"
         />
 
         <label
           htmlFor={`upload-${rentalItemId}`}
           className={`mt-5 inline-block rounded-xl bg-primary px-6 py-3 font-medium text-white transition peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 ${
-            busy ||
-            loading ||
-            images.length >= MAX_IMAGES
+            busy || loading || images.length >= MAX_IMAGES
               ? "cursor-not-allowed opacity-50"
               : "cursor-pointer hover:bg-primary-hover"
           }`}
@@ -272,17 +250,13 @@ export default function RentalItemImageManager({
 
       {/* Loading */}
       {loading && (
-        <p className="py-8 text-center text-muted">
-          Laadin pilte...
-        </p>
+        <p className="py-8 text-center text-muted">Laadin pilte...</p>
       )}
 
       {/* Empty state */}
       {!loading && !error && images.length === 0 && (
         <div className="rounded-xl bg-background p-8 text-center">
-          <p className="text-muted">
-            Sellel renditootel pole veel pilte.
-          </p>
+          <p className="text-muted">Sellel renditootel pole veel pilte.</p>
         </div>
       )}
 
@@ -293,13 +267,12 @@ export default function RentalItemImageManager({
             key={image.id}
             className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm"
           >
-
             {/* Image preview */}
             <div className="relative aspect-video bg-secondary">
               <img
                 src={`${API_URL}${image.imageUrl}`}
                 alt={`${rentalItemName} – renditoote pilt`}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
                 loading="lazy"
               />
 
@@ -312,14 +285,11 @@ export default function RentalItemImageManager({
 
             {/* Image actions */}
             <div className="space-y-3 p-4">
-
               {!image.isPrimary && (
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() =>
-                    handleSetPrimary(image.id)
-                  }
+                  onClick={() => handleSetPrimary(image.id)}
                   className="w-full rounded-lg bg-secondary px-4 py-3 text-sm font-medium text-primary transition hover:brightness-95 disabled:opacity-50"
                 >
                   Määra põhipildiks
@@ -347,7 +317,6 @@ export default function RentalItemImageManager({
                 </p>
               )}
             </div>
-
           </article>
         ))}
       </div>

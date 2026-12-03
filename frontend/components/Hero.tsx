@@ -36,8 +36,13 @@ export default function Hero() {
           </div>
         </div>
 
-        <div className="flex min-h-[400px] items-center justify-center rounded-3xl bg-white/50">
-          <p className="text-muted">Siia tuleb telgi pilt</p>
+        <div className="aspect-[3/2] overflow-hidden rounded-3xl">
+          <img
+            src="/hero.jpg"
+            alt="Peovari peotelk"
+            className="h-full w-full object-cover"
+            fetchPriority="high"
+          />
         </div>
       </div>
     </section>

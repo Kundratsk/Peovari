@@ -16,9 +16,9 @@ namespace Peovari.ApplicationServices.Services
         private readonly ILogger<RentalItemImageService> _logger;
         private readonly string _uploadPath;
 
-        private const int MaxFileSize = 5 * 1024 * 1024;
+        private const int MaxFileSize = 10 * 1024 * 1024;
         private const int MaxImages = 10;
-        private const long MaxPixels = 20_000_000;
+        private const long MaxPixels = 60_000_000;
 
         public RentalItemImageService(
             PeovariDbContext context,
@@ -132,7 +132,7 @@ namespace Peovari.ApplicationServices.Services
             {
                 if (buffer.Length + bytesRead > MaxFileSize)
                     throw new ArgumentException(
-                        "Pildi maksimaalne suurus on 5 MB.");
+                        "Pildi maksimaalne suurus on 10 MB.");
 
                 await buffer.WriteAsync(
                     chunk.AsMemory(0, bytesRead));
@@ -192,7 +192,7 @@ namespace Peovari.ApplicationServices.Services
 
             using var encoded = image.Encode(
                 SKEncodedImageFormat.Webp,
-                85);
+                100);
 
             if (encoded == null)
                 throw new ArgumentException(

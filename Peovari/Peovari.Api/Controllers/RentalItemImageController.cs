@@ -44,7 +44,7 @@ namespace Peovari.Api.Controllers
         [Authorize(Roles = "Admin")]
         [HttpPost]
         [Consumes("multipart/form-data")]
-        [RequestSizeLimit(6 * 1024 * 1024)]
+        [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Upload(
             Guid rentalItemId,
             [FromForm] IFormFile file)
@@ -57,11 +57,11 @@ namespace Peovari.Api.Controllers
                 });
             }
 
-            if (file.Length > 5 * 1024 * 1024)
+            if (file.Length > 10 * 1024 * 1024)
             {
                 return BadRequest(new
                 {
-                    message = "Pildi maksimaalne suurus on 5 MB."
+                    message = "Pildi maksimaalne suurus on 10 MB."
                 });
             }
 
