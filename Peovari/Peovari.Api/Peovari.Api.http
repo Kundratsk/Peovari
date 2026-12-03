@@ -1,6 +1,7 @@
 @Peovari.Api_HostAddress = http://localhost:5154
 
 @RentalItemId = 0fc16ef3-34ed-4904-9073-357826353fce
+@BookingId = 0272f64f-b2f0-4ce0-876a-6531ca50d560
 
 ### Get all rental items
 GET {{Peovari.Api_HostAddress}}/api/RentalItem
@@ -35,3 +36,27 @@ Content-Type: application/json
 
 ### Delete rental item
 DELETE {{Peovari.Api_HostAddress}}/api/RentalItem/{{RentalItemId}}
+
+### Check rental item availability
+GET {{Peovari.Api_HostAddress}}/api/Booking/availability?rentalItemId={{RentalItemId}}&startDate=2027-06-12&endDate=2027-06-14&quantity=1
+Accept: application/json
+
+### Create booking
+POST {{Peovari.Api_HostAddress}}/api/Booking
+Content-Type: application/json
+
+{
+    "rentalItemId": "{{RentalItemId}}",
+    "customerName": "Test Klient",
+    "customerEmail": "test@example.com",
+    "customerPhone": "+37255555555",
+    "startDate": "2027-06-12",
+    "endDate": "2027-06-14",
+    "quantity": 1,
+    "eventAddress": "Tallinn",
+    "notes": "Testbroneering"
+}
+
+### Get all bookings
+GET {{Peovari.Api_HostAddress}}/api/Booking
+Accept: application/json

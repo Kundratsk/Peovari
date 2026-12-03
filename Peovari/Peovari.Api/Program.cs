@@ -13,7 +13,9 @@ builder.Services.AddOpenApi();
 builder.Services.AddDbContext<PeovariDbContext>(options =>
     options.UseSqlServer(
         builder.Configuration.GetConnectionString("DefaultConnection")));
+
 builder.Services.AddScoped<IRentalItemService, RentalItemService>();
+builder.Services.AddScoped<IBookingService, BookingService>();
 
 var app = builder.Build();
 
