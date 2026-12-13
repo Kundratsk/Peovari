@@ -35,14 +35,22 @@ export default function BookingForm() {
   const [checkedSelection, setCheckedSelection] = useState("");
 
   // Current date in Estonia
-  const [today] = useState(() =>
-    new Intl.DateTimeFormat("sv-SE", {
-      timeZone: "Europe/Tallinn",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date()),
-  );
+  const [today, setToday] = useState("");
+
+  useEffect(() => {
+    const timeoutId = window.setTimeout(() => {
+      setToday(
+        new Intl.DateTimeFormat("sv-SE", {
+          timeZone: "Europe/Tallinn",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date()),
+      );
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, []);
 
   // Selected rental item
   const selectedItem = items.find((item) => item.id === rentalItemId);
