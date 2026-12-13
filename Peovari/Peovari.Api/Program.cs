@@ -13,6 +13,40 @@ using Microsoft.Extensions.FileProviders;
 
 var builder = WebApplication.CreateBuilder(args);
 
+var connectionString = builder.Configuration
+    .GetConnectionString("DefaultConnection");
+
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException(
+        "ConnectionStrings:DefaultConnection must be configured.");
+}
+
+if (!builder.Environment.IsDevelopment() &&
+    connectionString.Contains("(localdb)", StringComparison.OrdinalIgnoreCase))
+{
+    throw new InvalidOperationException(
+        "LocalDB cannot be used outside the Development environment.");
+}
+
+var frontendOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
+
+if (!builder.Environment.IsDevelopment() && frontendOrigins.Length == 0)
+{
+    throw new InvalidOperationException(
+        "Cors:AllowedOrigins must include the production frontend origin.");
+}
+
+if (!builder.Environment.IsDevelopment() && frontendOrigins.Any(origin =>
+        !Uri.TryCreate(origin, UriKind.Absolute, out var uri) ||
+        uri.Scheme != Uri.UriSchemeHttps))
+{
+    throw new InvalidOperationException(
+        "Production frontend origins must be absolute HTTPS origins.");
+}
+
 // Register controllers
 builder.Services.AddControllersWithViews(options =>
 {
@@ -23,8 +57,7 @@ builder.Services.AddOpenApi();
 
 // Configure database
 builder.Services.AddDbContext<PeovariDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+    options.UseSqlServer(connectionString));
 
 // Register application services
 builder.Services.AddScoped<IRentalItemService, RentalItemService>();
@@ -77,7 +110,7 @@ builder.Services.AddCors(options =>
 {
     options.AddPolicy("Frontend", policy =>
     {
-        policy.WithOrigins("https://localhost:3000")
+        policy.WithOrigins(frontendOrigins)
             .AllowAnyHeader()
             .AllowAnyMethod()
             .AllowCredentials();
