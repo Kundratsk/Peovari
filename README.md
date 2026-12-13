@@ -52,10 +52,16 @@ The API creates the admin account and database roles at startup when both values
 
 ### 2. Create or update the database
 
-Install the EF Core CLI if needed:
+Use the EF Core CLI version that matches the project packages (10.0.15). Install it if it is missing:
 
 ~~~powershell
 dotnet tool install --global dotnet-ef --version 10.0.15
+~~~
+
+If dotnet-ef is already installed at another version, update it:
+
+~~~powershell
+dotnet tool update --global dotnet-ef --version 10.0.15
 ~~~
 
 From the Peovari directory, apply the checked-in migrations:
