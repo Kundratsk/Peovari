@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
+import Link from "next/link";
 import { getRentalItems, checkAvailability, createBooking } from "@/lib/api";
 import type { Booking } from "@/types/booking";
 import type { RentalItem } from "@/types/rentalItem";
@@ -34,7 +35,14 @@ export default function BookingForm() {
   const [checkedSelection, setCheckedSelection] = useState("");
 
   // Current date in Estonia
-  const [today, setToday] = useState("");
+  const [today] = useState(() =>
+    new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Europe/Tallinn",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date()),
+  );
 
   // Selected rental item
   const selectedItem = items.find((item) => item.id === rentalItemId);
@@ -63,15 +71,6 @@ export default function BookingForm() {
 
   // Load rental items
   useEffect(() => {
-    setToday(
-      new Intl.DateTimeFormat("sv-SE", {
-        timeZone: "Europe/Tallinn",
-        year: "numeric",
-        month: "2-digit",
-        day: "2-digit",
-      }).format(new Date()),
-    );
-
     async function loadItems() {
       try {
         const data = await getRentalItems();
@@ -226,12 +225,12 @@ export default function BookingForm() {
           Võtame sinuga ühendust broneeringu kinnitamiseks.
         </p>
 
-        <a
+        <Link
           href="/"
           className="mt-6 inline-block rounded-xl bg-primary px-6 py-3 font-medium text-white transition hover:bg-primary-hover"
         >
           Tagasi avalehele
-        </a>
+        </Link>
       </div>
     );
   }
